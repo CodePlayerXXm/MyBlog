@@ -9,8 +9,6 @@ import WaveCover from "./WaveCover.vue";
 defineProps<{ pages: Page[] }>();
 const list = useLocalStorage("ethan-list", false, { initOnMounted: true });
 const art: Record<string, string> = {
-  "/AI/EffectiveContextEngineering": "context",
-  "/AI/gemini-api-tool-retrieval": "gemini",
   "/AI/BuildingEffectiveAgents": "agents",
   "/CSS/Flex": "chip",
   "/CSS/Grid": "layers",
