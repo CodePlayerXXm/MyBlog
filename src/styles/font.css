@@ -1,71 +1,17 @@
 @import "lxgw-wenkai-screen-webfont/style.css";
 
-/**
- * 字体策略：
- *   - 正文用霞鹜文楷（npm 包自动打进产物，自托管，不依赖外部 CDN）
- *   - 等宽用系统栈（Consolas / SF Mono / Menlo…），零网络请求、零 FOIT
- *
- * 之前这里从 jsDelivr 拉 JetBrains Mono、从 cdn.statically.io 拉 smileySans ——
- * 两个外部 CDN 在国内都不可靠（jsDelivr 已失去国内备案并偶发 DNS 污染），
- * 已移除。想要 JetBrains Mono 的话把它下载到 public/font/ 再 @font-face 自托管即可。
- */
-
 :root {
   --wenkai: "LXGW WenKai Screen", "PingFang SC", "Microsoft YaHei", sans-serif;
-  --jet: "JetBrains Mono", "Cascadia Code", "Fira Code", ui-monospace,
-    SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  --jet: "Cascadia Code", "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --vp-font-family-base: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+  --vp-font-family-mono: var(--jet);
 }
-
-body {
-  text-rendering: optimizeLegibility;
-  direction: ltr;
-  font-synthesis: weight;
-  -webkit-font-smoothing: antialiased;
-  word-break: break-word;
-}
-
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  font-family: var(--jet);
-  letter-spacing: -0.01em;
-}
-
-li,
-p {
-  font-family: var(--wenkai);
-  font-size: 17px;
-}
-
-.outline-link {
-  font-family: var(--jet);
-  font-size: 13px !important;
-  text-decoration: none;
-}
-
-code {
-  font-family: var(--jet) !important;
-  font-size: 13.5px !important;
-  line-height: 1.5;
-}
-
-.VPNavBarMenuLink {
-  font-family: var(--jet);
-  letter-spacing: 0.02em;
-}
-
-.custom-block-title {
-  font-family: var(--jet);
-  font-size: 14px;
-  letter-spacing: 0.04em;
-}
-
-.VPNavBarTitle .title {
-  font-family: var(--jet);
-  font-weight: 700 !important;
-  font-size: 20px !important;
-  letter-spacing: 0.06em;
+body { font-family: var(--vp-font-family-base); -webkit-font-smoothing: antialiased; }
+.vp-doc :is(p, li) { font: 18px/1.9 var(--wenkai); }
+.vp-doc code { font-family: var(--jet); }
+.vp-doc .custom-block p { font-size: 16px; }
+.vp-doc .custom-block .custom-block-title { font: 600 15px/1.6 var(--vp-font-family-base); }
+@media(max-width: 640px) {
+  .vp-doc :is(p, li) { font-size: 17px; }
 }

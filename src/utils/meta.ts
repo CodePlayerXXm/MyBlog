@@ -103,12 +103,8 @@ export function groupKeyFromUrl(url: string): string {
 
 /** 从 loader 给的 url 还原仓库里的文件路径（用于取 git 时间 / 校验） */
 export function filePathFromUrl(url: string, srcDir = "content"): string {
-  const rel = decodeURI(url)
-    .split("/")
-    .filter(Boolean)
-    .join("/")
-    .replace(/\.html$/, ".md");
-  return `${srcDir}/${rel}`;
+  const rel = decodeURI(url).replace(/^\/+/, "").replace(/\.html$/, "");
+  return `${srcDir}/${rel.endsWith("/") ? rel + "index" : rel}.md`;
 }
 
 /**
@@ -116,7 +112,7 @@ export function filePathFromUrl(url: string, srcDir = "content"): string {
  * 取不到就退回文件修改时间 —— 这样刚写好、还没提交的笔记不会显示成 1970 年。
  * 按文件缓存。
  */
-const firstSeenCache = new Map<string, number | undefined>();
+const firstSeenCache = new Map<string, number>();
 export function firstSeenTime(filePath: string): number | undefined {
   if (firstSeenCache.has(filePath)) return firstSeenCache.get(filePath);
 
@@ -128,7 +124,7 @@ export function firstSeenTime(filePath: string): number | undefined {
         "log",
         "--diff-filter=A",
         "--format=%aI",
-        "--max-count=1",
+        "--reverse",
         "--",
         filePath,
       ],
@@ -143,16 +139,16 @@ export function firstSeenTime(filePath: string): number | undefined {
     // 不在 git 仓库里、或 git 不可用
   }
 
-  if (result === undefined) {
-    try {
-      result = statSync(filePath).mtimeMs;
-    } catch {
-      // 文件既不在 git 里也读不到，保持 undefined
-    }
+  if (result !== undefined) {
+    firstSeenCache.set(filePath, result);
+    return result;
   }
-
-  firstSeenCache.set(filePath, result);
-  return result;
+  // 不缓存未提交的文章，开发服务器需要响应文件修改和首次提交。
+  try {
+    return statSync(filePath).mtimeMs;
+  } catch {
+    return undefined;
+  }
 }
 
 export interface DerivedMeta {
@@ -175,9 +171,14 @@ export function deriveMeta(item: {
   const groupKey = groupKeyFromUrl(url);
   const filePath = filePathFromUrl(url);
 
-  const date =
-    dayjs(frontmatter.date).valueOf() || firstSeenTime(filePath) || 0;
-  const update = frontmatter.update ? dayjs(frontmatter.update).valueOf() : date;
+  // dayjs(undefined) 会返回当前时间，只有明确提供了有效日期才采用它。
+  const parseDate = (value: unknown) => {
+    if (value == null || value === "") return undefined;
+    const parsed = dayjs(value as string | number | Date);
+    return parsed.isValid() ? parsed.valueOf() : undefined;
+  };
+  const date = parseDate(frontmatter.date) ?? firstSeenTime(filePath) ?? 0;
+  const update = parseDate(frontmatter.update) ?? date;
 
   return {
     title:

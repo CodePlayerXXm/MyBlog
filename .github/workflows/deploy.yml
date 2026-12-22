@@ -16,6 +16,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          # 未填写 date 的文章需要查询首次提交。
+          fetch-depth: 0
 
       - name: 安装 Node.js
         uses: actions/setup-node@v4
@@ -29,6 +32,9 @@ jobs:
 
       - name: 安装依赖
         run: pnpm install --frozen-lockfile
+
+      - name: 测试文章元数据
+        run: pnpm test
 
       # 构建里带了内容校验（scripts/check.mjs）：标题缺失/重复、图片不存在、
       # 公式内侧带空格、分组目录名不合法都会让构建失败，从而不会部署。

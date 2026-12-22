@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" preserveAspectRatio="none" fill="none" stroke="white" stroke-width=".85">
+  <defs>
+    <ellipse id="a" rx="292" ry="109" cx="78"/>
+    <g id="b">
+      <use href="#a"/>
+      <use href="#a" transform="rotate(2)"/>
+      <use href="#a" transform="rotate(4)"/>
+      <use href="#a" transform="rotate(6)"/>
+      <use href="#a" transform="rotate(8)"/>
+    </g>
+    <g id="c">
+      <use href="#b"/>
+      <use href="#b" transform="rotate(10)"/>
+      <use href="#b" transform="rotate(20)"/>
+      <use href="#b" transform="rotate(30)"/>
+    </g>
+  </defs>
+  <g transform="translate(400 225) scale(1 .78)">
+    <use href="#c" transform="rotate(-65)"/>
+    <use href="#c" transform="rotate(-25)"/>
+    <use href="#c" transform="rotate(15)"/>
+    <use href="#c" transform="rotate(55)"/>
+  </g>
+</svg>

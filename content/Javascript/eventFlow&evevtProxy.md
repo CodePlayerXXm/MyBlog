@@ -6,6 +6,10 @@ summary: 所谓事件流是描述指页面上DOM事件执行的先后顺序。�
 
 # 事件流与事件委托
 
+<script setup>
+import EventFlowDemo from "../../src/components/EventFlowDemo.vue";
+</script>
+
 ## 什么是事件流
 
 &emsp;&emsp;所谓事件流是描述指页面上 DOM 事件执行的先后顺序。因为页面是由多个元素嵌套组成，所以在一个子元素上触发了一个事件，包裹了他的父元素上也会触发这个事件。用一个简单的例子就可以印证：
@@ -47,7 +51,7 @@ export default {
 </style>
 ```
 
-<eventFlowEg1/>
+<EventFlowDemo mode="bubble" />
 
 &emsp;&emsp;点击最内层黄色的孙子元素，可以发现浏览器依次弹出提示"grandchild"、"child"、"parent"。事件被触发了三次。这里事件的触发顺序是在事件流的冒泡阶段，何为冒泡阶段？就需要引出接下来要讲的内容——事件流的三个阶段。
 
@@ -139,7 +143,7 @@ background red
 </style>
 ```
 
-<eventFlowEg2/>
+<EventFlowDemo mode="capture" />
 
 &emsp;&emsp;点击最内部黄色 div 查看 console 的打印结果依次为 parentT、childT、grandchild、grandchildT、child、parent。为排除代码书写先后顺序的影响，我故意按照事件流的相反的顺序书写。观察 console 的打印结果，可以发现事件是按照事件流的顺序触发的，但是值得注意的是 grandchild 在 grandchildT 之前触发，这是因为此时在目标阶段，目标阶段的触发顺序是按照代码的书写顺序来的。
 
@@ -175,7 +179,7 @@ ul > li
 </style>
 ```
 
-<eventFlowEg3/>
+<EventFlowDemo mode="delegate" />
 
 &emsp;&emsp;从打印结果可以看出，事件监听绑定在父元素上，通过事件委托点击其子元素，可以打印出该子元素内的内容。
 

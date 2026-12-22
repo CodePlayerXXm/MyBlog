@@ -30,7 +30,8 @@
     "build": "node scripts/check.mjs && vitepress build",
     "preview": "vitepress preview",
     "new": "node scripts/new.mjs",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "test": "node --experimental-strip-types --test scripts/meta.test.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-vue-jsx": "^4.1.1",

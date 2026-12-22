@@ -1,144 +1,33 @@
 <script setup lang="ts">
-import { useUrlSearchParams } from "@vueuse/core";
-import { useData, useRouter } from "vitepress";
-import { ref } from "vue";
-import { Page } from "../types";
-import { getPages, tagsUrl } from "../utils";
+import { computed } from "vue";
+import { useData } from "vitepress";
+import { getPages, useFilter } from "../utils";
+import PageList from "../components/PageList.vue";
 
-import PageList from "./../components/PageList.vue";
-
-const { tag } = useUrlSearchParams<Record<string, string>>();
-
-const { theme, frontmatter } = useData();
-
-const state = ref<{
-  tag: string;
-  allPages: Page[];
-  currentPages: Page[];
-  tags: Set<string>;
-}>({
-  tag: tag,
-  allPages: getPages(theme.value),
-  currentPages: [],
-  tags: new Set<string>(),
-});
-
-const refreshTags = async () => {
-  state.value.tags = new Set<string>(
-    state.value.allPages.map((page) => page.frontmatter.tags).flat()
-  );
-};
-
-const refreshCurrentPages = async (tag: string) => {
-  state.value.currentPages = tag
-    ? state.value.allPages.filter((page) => {
-        return page.frontmatter.tags?.includes(tag);
-      })
-    : state.value.allPages;
-};
-
-const refresh = async (tag: string) => {
-  refreshTags();
-  refreshCurrentPages(tag);
-};
-
-const resetTag = (tag: string) => {
-  if (tag !== state.value.tag) {
-    state.value.tag = tag;
-    refreshCurrentPages(tag);
+const { theme } = useData();
+const tag = useFilter("tag");
+const pages = computed(() => getPages(theme.value));
+const tags = computed(() => {
+  const counts = new Map<string, number>();
+  for (const page of pages.value) {
+    for (const key of page.frontmatter.tags ?? []) counts.set(key, (counts.get(key) ?? 0) + 1);
   }
-};
-
-const route = useRouter();
-route.onAfterRouteChanged = (to: string) => {
-  const { tag } = useUrlSearchParams<Record<string, string>>();
-  resetTag(tag);
-};
-
-refresh(state.value.tag);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+});
+const matches = computed(() => tag.value
+  ? pages.value.filter(page => page.frontmatter.tags?.includes(tag.value))
+  : pages.value);
 </script>
 
 <template>
-  <div class="Tags">
-    <main>
-      <header class="ml-10 md:ml-8 mb-8">
-        <h1>
-          {{ frontmatter.title }}
-          <span v-if="state.tag">:</span>
-          <span class="pl-3 text-2xl">{{ state.tag }}</span>
-        </h1>
-      </header>
-      <nav class="tag-list ml-10 md:ml-8 main-content">
-        <a
-          v-for="tag in state.tags"
-          :href="tagsUrl(tag)"
-          @click="resetTag(tag)"
-          :class="{ 'is-active': tag === state.tag }"
-          class="tag"
-          >{{ tag }}</a
-        >
+  <main class="frame inner-page">
+    <h1 class="section-title">{{ tag ? '#' + tag : '标签' }}<small>{{ matches.length }} 篇笔记</small></h1>
+    <PageList :pages="matches">
+      <nav class="filters tag-filters" aria-label="按标签筛选">
+        <button type="button" :aria-pressed="!tag" @click="tag = ''">全部</button>
+        <button v-for="[key, count] of tags" :key="key" type="button"
+          :aria-pressed="key === tag" @click="tag = key">#{{ key }} <small>{{ count }}</small></button>
       </nav>
-      <div class="tags-content">
-        <div class="page-item-container">
-          <div class="main">
-            <PageList :pages="state.currentPages" />
-          </div>
-        </div>
-      </div>
-    </main>
-  </div>
+    </PageList>
+  </main>
 </template>
-
-<style scoped>
-.Tags {
-  display: flex;
-  justify-content: center;
-}
-
-.tag {
-  /* 外观（描边、霓虹色、hover 发光）统一在 src/styles/theme.css 里定义 */
-  margin: 0.25rem 0.5rem;
-  padding: 0.4rem 0.7rem;
-  border-radius: 4px;
-  font-size: 0.8125rem;
-  display: inline-block;
-}
-
-.icon {
-  border-radius: 50%;
-  width: 150px;
-  height: 150px;
-}
-
-.tags-content {
-  padding-top: 20px;
-  margin-top: 20px;
-}
-
-@media (min-width: 640px) {
-  .tags-content {
-    padding-left: 14px;
-    padding-right: 14px;
-  }
-}
-
-@media (min-width: 960px) {
-  .tags-content {
-    padding-left: 20px;
-    padding-right: 20px;
-  }
-}
-
-.page-item-container {
-  display: flex;
-  flex-direction: column;
-  margin: 0 auto;
-  max-width: 1152px;
-}
-
-@media (min-width: 960px) {
-  .page-item-container {
-    flex-direction: row;
-  }
-}
-</style>

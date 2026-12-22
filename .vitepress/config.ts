@@ -54,15 +54,18 @@ export default defineConfigWithTheme<ThemeConfig>({
   title: "Ethan",
   description: "Ethan's Note.",
   lang: "zh-CN",
+  head: [
+    ["link", { rel: "icon", type: "image/svg+xml", href: "/mark.svg" }],
+    ["link", { rel: "alternate", type: "application/rss+xml", href: "/rss.xml", title: "Ethan's Note" }],
+  ],
   // URL 去掉 .html 后缀
   cleanUrls: true,
   // 赛博朋克主题只有深色一种形态，隐藏明暗切换
   appearance: "force-dark",
   themeConfig: {
     sortBy: "date",
-    dateFormat: "YYYY-MM-DD HH:mm:ss",
     editLink: {
-      text: "✍",
+      text: "在 GitHub 上查看原文",
       // 注意：这个函数会被序列化成源码发到客户端，不能引用模块级变量
       pattern: ({ relativePath }: { relativePath: string }) =>
         `https://github.com/CodePlayerXXm/MyBlog/blob/master/content/${relativePath}`,
@@ -70,6 +73,23 @@ export default defineConfigWithTheme<ThemeConfig>({
     search: {
       provider: "local",
       options: {
+        translations: {
+          button: { buttonText: "搜索笔记", buttonAriaLabel: "搜索笔记" },
+          modal: {
+            noResultsText: "没有找到相关笔记",
+            displayDetails: "切换详细列表",
+            resetButtonTitle: "清空搜索",
+            backButtonTitle: "返回",
+            footer: { selectText: "选择", navigateText: "切换", closeText: "关闭" },
+          },
+        },
+        // 示例代码、接口响应和日志会带来大量无关结果。保留正文、标题和行内代码。
+        _render: (src, env, md) => {
+          const html = md.render(src, env);
+          return env.frontmatter?.search === false
+            ? ""
+            : html.replace(/<pre\b[^>]*>[\s\S]*?<\/pre>/gi, " ");
+        },
         miniSearch: {
           // 索引侧分词
           options: { tokenize: cjkTokenize },
@@ -79,8 +99,9 @@ export default defineConfigWithTheme<ThemeConfig>({
       },
     },
     nav: [
-      { text: "Home", link: "/" },
-      { text: "Tags", link: "/tags" },
+      { text: "首页", link: "/" },
+      { text: "标签", link: "/tags" },
+      { text: "归档", link: "/archive" },
     ],
     outline: {
       level: "deep",
@@ -100,8 +121,8 @@ export default defineConfigWithTheme<ThemeConfig>({
     const rel = pageData.relativePath;
     if (rel === "index.md") {
       pageData.frontmatter.layout = "home";
-    } else if (rel === "tags.md") {
-      pageData.frontmatter.layout = "tags";
+    } else if (rel === "tags.md" || rel === "archive.md") {
+      pageData.frontmatter.layout = rel.slice(0, -3);
     } else if (rel.includes("/")) {
       pageData.frontmatter.layout = "doc";
     }
@@ -124,8 +145,13 @@ export default defineConfigWithTheme<ThemeConfig>({
   }),
   markdown: {
     config: (md) => {
-      // 使用更多的 Markdown-it 插件！
-      md.use(mathjax3);
+      // 同一公式的重复字形只保存一份 SVG 路径，保留辅助阅读的 MathML。
+      md.use(mathjax3, { svg: { fontCache: "local" } });
+      // 插件内联样式后会把 viewBox 变成小写。Vue 动态创建 SVG 时区分大小写。
+      for (const rule of ["math_inline", "math_block"]) {
+        const render = md.renderer.rules[rule]!;
+        md.renderer.rules[rule] = (...args) => render(...args).replace(/ viewbox=/g, " viewBox=");
+      }
     },
   },
   vue: {

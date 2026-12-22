@@ -1,240 +1,148 @@
-<script lang="ts" setup>
-import VPNavBarTitle from "vitepress/dist/client/theme-default/components/VPNavBarTitle.vue";
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import { useData, useRoute, withBase } from "vitepress";
+import { onClickOutside, onKeyStroke, useMediaQuery, useScroll } from "@vueuse/core";
 import VPNavBarSearch from "vitepress/dist/client/theme-default/components/VPNavBarSearch.vue";
-import VPNavBarMenu from "vitepress/dist/client/theme-default/components/VPNavBarMenu.vue";
-import VPNavBarTranslations from "vitepress/dist/client/theme-default/components/VPNavBarTranslations.vue";
-import VPNavBarAppearance from "vitepress/dist/client/theme-default/components/VPNavBarAppearance.vue";
-import VPNavBarSocialLinks from "vitepress/dist/client/theme-default/components/VPNavBarSocialLinks.vue";
-import VPNavBarExtra from "vitepress/dist/client/theme-default/components/VPNavBarExtra.vue";
-import VPNavBarHamburger from "vitepress/dist/client/theme-default/components/VPNavBarHamburger.vue";
+import VPSocialLink from "vitepress/dist/client/theme-default/components/VPSocialLink.vue";
+import Icon from "./Icon.vue";
 
-import { useData } from "vitepress";
-
-const { site } = useData();
+const { theme, frontmatter } = useData();
+const route = useRoute();
+const links = computed(() => theme.value.nav as {text: string, link: string}[]);
+const github = computed(() => theme.value.socialLinks?.find((s: {icon:string}) => s.icon === "github")?.link);
+const open = ref(false);
+const dropdown = ref<HTMLElement>();
+const trigger = ref<HTMLButtonElement>();
+const desktop = useMediaQuery("(min-width: 768px)");
+const { y } = useScroll(typeof window === "undefined" ? null : window);
+const progress = computed(() => {
+  if (!y.value) return 0;
+  return Math.min(1, y.value / Math.max(1, document.documentElement.scrollHeight - window.innerHeight));
+});
+function close() { open.value = false; }
+watch([() => route.path, desktop], close);
+onClickOutside(dropdown, close);
+onKeyStroke("Escape", () => {
+  if (open.value) {
+    close();
+    trigger.value?.focus();
+  }
+});
+function onFocusOut(event: FocusEvent) {
+  if (!dropdown.value?.contains(event.relatedTarget as Node)) close();
+}
 </script>
 
 <template>
-  <div class="VPNavBar">
-    <div class="container">
-      <div class="title">
-        <VPNavBarTitle>
-          <template #nav-bar-title-before>
-            <slot name="nav-bar-title-before" />
-          </template>
-          <template #nav-bar-title-after>
-            <slot name="nav-bar-title-after" />
-          </template>
-        </VPNavBarTitle>
+  <header class="topbar">
+    <div class="frame topbar-inner">
+      <a class="brand" :href="withBase('/')" aria-label="Ethan 首页" @click="close">
+        <img :src="withBase('/mark.svg')" width="37" height="32" alt="" />
+        <span>Ethan</span>
+      </a>
+      <nav class="links" aria-label="主导航">
+        <a v-for="item in links" :key="item.link" :href="withBase(item.link)"
+          :aria-current="route.path === withBase(item.link) ? 'page' : undefined">{{ item.text }}</a>
+      </nav>
+      <VPNavBarSearch />
+      <div class="socials">
+        <VPSocialLink v-if="github" :link="github" icon="github" aria-label="GitHub" title="GitHub" />
+        <a :href="withBase('/rss.xml')" target="_blank" rel="noopener" aria-label="RSS 订阅" title="RSS 订阅">
+          <Icon name="rss" />
+        </a>
       </div>
-
-      <div class="content">
-        <div class="curtain" />
-        <div class="content-body">
-          <slot name="nav-bar-content-before" />
-          <VPNavBarSearch class="search" />
-          <img
-            v-if="site.themeConfig.icon"
-            class="nav-icon"
-            :src="site.themeConfig.icon"
-          />
-          <VPNavBarMenu class="menu" />
-          <VPNavBarTranslations class="translations" />
-          <VPNavBarAppearance class="appearance" />
-          <VPNavBarSocialLinks class="social-links" />
-          <VPNavBarExtra class="extra" />
-          <slot name="nav-bar-content-after" />
-          <VPNavBarHamburger
-            class="hamburger"
-            :active="true"
-            @click="$emit('toggle-screen')"
-          />
-        </div>
+      <div ref="dropdown" class="dropdown" @focusout="onFocusOut">
+        <button type="button" ref="trigger" :aria-label="open ? '关闭导航' : '展开导航'"
+          aria-controls="mobile-nav" :aria-expanded="open" @click="open = !open">
+          <Icon :name="open ? 'close' : 'menu'" />
+        </button>
+        <nav v-show="open" id="mobile-nav" aria-label="移动导航" @click="close">
+          <a v-for="item in links" :key="item.link" :href="withBase(item.link)"
+            :aria-current="route.path === withBase(item.link) ? 'page' : undefined">
+            <Icon :name="item.link === '/' ? 'home' : item.link === '/tags' ? 'tags' : 'archive'" />
+            {{ item.text }}
+          </a>
+          <a :href="github" target="_blank" rel="noopener noreferrer"><span class="vpi-social-github" />GitHub</a>
+          <a :href="withBase('/rss.xml')" target="_blank" rel="noopener"><Icon name="rss" />RSS 订阅</a>
+        </nav>
       </div>
     </div>
-  </div>
+    <div v-if="frontmatter.layout === 'doc'" class="reading-progress" :style="{ transform: 'scaleX(' + progress + ')' }" />
+  </header>
 </template>
 
 <style scoped>
-.nav-icon {
-  @apply w-8 mb-3 pr-1;
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(7, 11, 18, .95);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(18px);
 }
-
-.VPNavBar {
-  position: relative;
-  border-bottom: 1px solid transparent;
-  padding: 0 8px 0 24px;
-  height: var(--vp-nav-height);
-  pointer-events: none;
-}
-
-.VPNavBar {
-  z-index: 1000;
-  transition: border-color 0.5s, background-color 0.5s;
-  -webkit-backdrop-filter: saturate(50%) blur(50px);
-  backdrop-filter: saturate(50%) blur(8px);
-}
-
-.VPNavBar.has-sidebar {
-  border-bottom-color: var(--vp-c-gutter);
-}
-
-@media (min-width: 768px) {
-  .VPNavBar {
-    padding: 0 32px;
-  }
-}
-
-@media (min-width: 960px) {
-  .VPNavBar.has-sidebar {
-    border-bottom-color: transparent;
-    padding: 0;
-  }
-
-  .VPNavBar.fill:not(.has-sidebar) {
-    border-bottom-color: var(--vp-c-gutter);
-    background-color: var(--vp-nav-bg-color);
-  }
-}
-
-.container {
+.topbar-inner, .brand, .links, .socials, .socials a, .dropdown button, #mobile-nav a {
   display: flex;
-  justify-content: space-between;
-  margin: 0 auto;
-  max-width: calc(var(--vp-layout-max-width) - 64px);
-  height: var(--vp-nav-height);
-  pointer-events: none;
-}
-
-.container :deep(*) {
-  pointer-events: auto;
-}
-
-@media (min-width: 960px) {
-  .VPNavBar.has-sidebar .container {
-    max-width: 100%;
-  }
-}
-
-.title {
-  flex-shrink: 0;
-  height: calc(var(--vp-nav-height) - 1px);
-  transition: background-color 0.5s;
-}
-
-@media (min-width: 960px) {
-  .VPNavBar.has-sidebar .title {
-    position: absolute;
-    top: 0;
-    left: 0;
-    z-index: 2;
-    padding: 0 32px;
-    width: var(--vp-sidebar-width);
-    height: var(--vp-nav-height);
-    background-color: transparent;
-  }
-}
-
-@media (min-width: 1440px) {
-  .VPNavBar.has-sidebar .title {
-    padding-left: max(
-      32px,
-      calc((100% - (var(--vp-layout-max-width) - 64px)) / 2)
-    );
-    width: calc(
-      (100% - (var(--vp-layout-max-width) - 64px)) / 2 + var(--vp-sidebar-width) -
-        32px
-    );
-  }
-}
-
-.content {
-  flex-grow: 1;
-}
-
-@media (min-width: 960px) {
-  .VPNavBar.has-sidebar .content {
-    position: relative;
-    z-index: 1;
-    padding-right: 32px;
-    padding-left: var(--vp-sidebar-width);
-  }
-}
-
-@media (min-width: 1440px) {
-  .VPNavBar.has-sidebar .content {
-    padding-right: calc((100vw - var(--vp-layout-max-width)) / 2 + 32px);
-    padding-left: calc(
-      (100vw - var(--vp-layout-max-width)) / 2 + var(--vp-sidebar-width)
-    );
-  }
-}
-
-.content-body {
-  display: flex;
-  justify-content: flex-end;
   align-items: center;
-  height: calc(var(--vp-nav-height) - 1px);
-  transition: background-color 0.5s;
 }
-
-@media (min-width: 960px) {
-  .VPNavBar.has-sidebar .content-body,
-  .VPNavBar.fill .content-body {
-    position: relative;
-    background-color: var(--vp-nav-bg-color);
+.topbar-inner { height: var(--vp-nav-height); white-space: nowrap; }
+.brand { gap: 10px; color: white; }
+.brand span {
+  font: 950 26px/1 Arial, sans-serif;
+  letter-spacing: -1.1px;
+  transform: skewX(-10deg) scaleX(1.1);
+  transform-origin: left;
+}
+.links { gap: 38px; margin-left: clamp(56px, 6vw, 98px); height: 100%; }
+.links a {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 100%;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-1);
+  padding: 0 4px;
+}
+.links a[aria-current]::after {
+  content: ""; position: absolute; bottom: -1px;
+  width: 100%; height: 3px; transform: skew(-24deg);
+  background: var(--neon-yellow); box-shadow: 0 0 16px #ffe03060;
+}
+.topbar a[aria-current], .topbar a:hover, .dropdown button:hover { color: var(--neon-yellow); }
+.VPNavBarSearch { flex: none; padding: 0; margin-left: auto; }
+.VPNavBarSearch :deep(.DocSearch-Button) {
+  background: #121822; height: 36px; width: 210px; padding: 0 9px 0 13px;
+  border: 1px solid #2c3441; border-radius: 6px; justify-content: space-between;
+}
+.VPNavBarSearch :deep(.DocSearch-Button:hover) { border-color: var(--neon-yellow); }
+.VPNavBarSearch :deep(.DocSearch-Button-Key) { margin-top: 0; border-color: var(--line-strong); }
+.socials { margin-left: 24px; padding-left: 22px; border-left: 1px solid var(--line-strong); gap: 22px; }
+.socials a { color: #d8dfe8; height: 21px; width: 21px; }
+.vpi-social-github { width: 21px; height: 21px; }
+.dropdown { display: none; }
+.reading-progress {
+  height: 2px; position: absolute; inset: auto 0 -1px; transform-origin: left;
+  background: linear-gradient(90deg, var(--neon-yellow) 30%, var(--cyan));
+}
+@media (min-width: 768px) and (max-width: 930px) {
+  .links { gap: 20px; margin-left: 42px; }
+  .socials { gap: 14px; margin-left: 15px; padding-left: 14px; }
+  .VPNavBarSearch :deep(.DocSearch-Button) { width: 170px; }
+}
+@media(max-width: 767px) {
+  .links, .socials { display: none; }
+  .brand span { font-size: 22px; }
+  .brand img { width: 30px; }
+  .dropdown { display: block; }
+  .dropdown button { height: 44px; width: 40px; justify-content: center; margin-right: -8px; }
+  .VPNavBarSearch :deep(.DocSearch-Button) { width: 44px; height: 44px; background: none; border: 0; }
+  .VPNavBarSearch :deep(.DocSearch-Search-Icon) { width: 19px; height: 19px; }
+  #mobile-nav {
+    position: absolute; top: 100%; left: 0; right: 0;
+    background: #0e141f; border-block: 1px solid var(--line-strong);
+    max-height: calc(100dvh - var(--vp-nav-height)); overflow: auto;
+    padding: 10px var(--gutter); box-shadow: 0 30px 48px #0009;
   }
-}
-
-.menu + .translations::before,
-.menu + .appearance::before,
-.menu + .social-links::before,
-.translations + .appearance::before,
-.appearance + .social-links::before {
-  margin-right: px;
-  margin-left: 8px;
-  width: 1px;
-  height: 24px;
-  background-color: var(--vp-c-divider);
-  content: "";
-}
-
-.menu + .appearance::before,
-.translations + .appearance::before {
-  margin-right: 16px;
-}
-
-.appearance + .social-links::before {
-  margin-left: 16px;
-}
-
-.social-links {
-  margin-right: -8px;
-}
-
-@media (min-width: 960px) {
-  .VPNavBar.has-sidebar .curtain {
-    position: absolute;
-    right: 0;
-    bottom: -31px;
-    width: calc(100% - var(--vp-sidebar-width));
-    height: 32px;
-  }
-
-  .VPNavBar.has-sidebar .curtain::before {
-    display: block;
-    width: 100%;
-    height: 32px;
-    background: linear-gradient(var(--vp-c-bg), transparent 70%);
-    content: "";
-  }
-}
-
-@media (min-width: 1440px) {
-  .VPNavBar.has-sidebar .curtain {
-    width: calc(
-      100% -
-        ((100vw - var(--vp-layout-max-width)) / 2 + var(--vp-sidebar-width))
-    );
-  }
+  #mobile-nav a { padding: 14px 4px; gap: 16px; }
 }
 </style>

@@ -2,6 +2,9 @@ import { Page } from "@/types";
 import { createContentLoader } from "vitepress";
 import { deriveMeta } from "./meta";
 
+declare const data: Page[];
+export { data };
+
 /**
  * 列表 / 侧边栏 / 标签页共用的内容加载器。
  *

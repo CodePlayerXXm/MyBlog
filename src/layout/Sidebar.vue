@@ -1,152 +1,62 @@
-<script lang="ts" setup>
-import { ref, watchPostEffect } from "vue";
-import { disableBodyScroll, clearAllBodyScrollLocks } from "body-scroll-lock";
-import SidebarItem from "./SidebarItem.vue";
-import { DefaultTheme } from "vitepress";
+<script setup lang="ts">
+import { computed, ref, watch } from "vue";
+import { withBase } from "vitepress";
+import type { Page } from "../types";
+import Icon from "../components/Icon.vue";
 
-const props = defineProps<{
-  open: boolean;
-  hasSidebar: boolean;
-  sidebarGroups: DefaultTheme.SidebarItem[];
-}>();
-
-// a11y: focus Nav element when menu has opened
-let navEl = ref<HTMLElement | null>(null);
-
-function lockBodyScroll() {
-  disableBodyScroll(navEl.value!, { reserveScrollBarGap: true });
-}
-
-function unlockBodyScroll() {
-  clearAllBodyScrollLocks();
-}
-
-watchPostEffect(async () => {
-  if (props.open) {
-    lockBodyScroll();
-    navEl.value?.focus();
-  } else {
-    unlockBodyScroll();
+const props = defineProps<{ posts: Page[]; current?: Page }>();
+const open = ref(false);
+const groups = computed(() => {
+  const result = new Map<string, Page[]>();
+  for (const post of props.posts) {
+    if (!result.has(post.group)) result.set(post.group, []);
+    result.get(post.group)!.push(post);
   }
+  for (const pages of result.values()) {
+    pages.sort((a, b) => (b.frontmatter.order ?? 0) - (a.frontmatter.order ?? 0));
+  }
+  return result;
 });
+watch(() => props.current, () => { open.value = false; });
 </script>
 
 <template>
-  <aside
-    v-if="hasSidebar"
-    class="VPSidebar"
-    :class="{ open }"
-    ref="navEl"
-    @click.stop
-  >
-    <div class="curtain" />
-
-    <nav
-      class="nav"
-      id="VPSidebarNav"
-      aria-labelledby="sidebar-aria-label"
-      tabindex="-1"
-    >
-      <span class="visually-hidden" id="sidebar-aria-label">
-        Sidebar Navigation
-      </span>
-
-      <slot name="sidebar-nav-before" />
-
-      <div v-for="item in sidebarGroups" :key="item.text" class="group">
-        <SidebarItem :has-sidebar="hasSidebar" :item="item" :depth="0" />
-      </div>
-
-      <slot name="sidebar-nav-after" />
+  <aside class="shelf" @keydown.esc="open = false">
+    <button type="button" aria-controls="notebook" :aria-expanded="open" @click="open = !open">
+      <Icon :name="open ? 'close' : 'list'" /> 笔记目录
+    </button>
+    <nav id="notebook" aria-label="笔记目录" :class="{ open }">
+      <details v-for="[key, pages] of groups" :key="key" :open="current?.group === key">
+        <summary>{{ key }}<small>{{ pages.length }}</small></summary>
+        <a v-for="page of pages" :key="page.url" :href="withBase(page.url)"
+          :aria-current="current?.url === page.url ? 'page' : undefined" @click="open = false">
+          {{ page.title }}
+        </a>
+      </details>
     </nav>
   </aside>
 </template>
 
 <style scoped>
-.VPSidebar {
-  position: fixed;
-  top: var(--vp-layout-top-height, 0px);
-  bottom: 0;
-  left: 0;
-  z-index: var(--vp-z-index-sidebar);
-  padding: 32px 32px 96px;
-  width: calc(100vw - 64px);
-  max-width: 320px;
-  background-color: var(--vp-sidebar-bg-color);
-  opacity: 0;
-  box-shadow: var(--vp-c-shadow-3);
-  overflow-x: hidden;
-  overflow-y: auto;
-  transform: translateX(-100%);
-  transition: opacity 0.5s, transform 0.25s ease;
+.shelf { border-bottom: 1px solid var(--line); background: var(--bg-0); }
+button { display: flex; gap: 8px; align-items: center; font-size: 14px; padding: 12px var(--gutter); }
+button svg { width: 17px; color: var(--neon-yellow); }
+nav { display: none; max-height: 60dvh; overflow: auto; padding: 0 var(--gutter) 24px; }
+nav.open { display: block; }
+summary {
+  position: relative; cursor: pointer; padding: 11px 0; font: 600 15px/1.5 var(--vp-font-family-base);
+  list-style: none;
 }
-
-.VPSidebar.open {
-  opacity: 1;
-  visibility: visible;
-  transform: translateX(0);
-  transition: opacity 0.25s, transform 0.5s cubic-bezier(0.19, 1, 0.22, 1);
-}
-
-.dark .VPSidebar {
-  box-shadow: var(--vp-shadow-1);
-}
-
-@media (min-width: 960px) {
-  .VPSidebar {
-    z-index: 1;
-    padding-top: var(--vp-nav-height);
-    padding-bottom: 128px;
-    width: var(--vp-sidebar-width);
-    max-width: 100%;
-    background-color: var(--vp-sidebar-bg-color);
-    opacity: 1;
-    visibility: visible;
-    box-shadow: none;
-    transform: translateX(0);
-  }
-}
-
-@media (min-width: 1440px) {
-  .VPSidebar {
-    padding-left: max(
-      32px,
-      calc((100% - (var(--vp-layout-max-width) - 64px)) / 2)
-    );
-    width: calc(
-      (100% - (var(--vp-layout-max-width) - 64px)) / 2 + var(--vp-sidebar-width) -
-        32px
-    );
-  }
-}
-
-@media (min-width: 960px) {
-  .curtain {
-    position: sticky;
-    top: -64px;
-    left: 0;
-    z-index: 1;
-    margin-top: calc(var(--vp-nav-height) * -1);
-    margin-right: -32px;
-    margin-left: -32px;
-    height: var(--vp-nav-height);
-    background-color: var(--vp-sidebar-bg-color);
-  }
-}
-
-.nav {
-  outline: 0;
-}
-
-.group + .group {
-  border-top: 1px solid var(--vp-c-divider);
-  padding-top: 10px;
-}
-
-@media (min-width: 960px) {
-  .group {
-    padding-top: 10px;
-    width: calc(var(--vp-sidebar-width) - 64px);
-  }
+summary::-webkit-details-marker { display: none; }
+summary::after { content: "+"; color: var(--text-2); position: absolute; right: 6px; }
+details[open] summary::after { content: "−"; }
+small { font: 12px var(--jet); color: var(--text-2); margin-left: 8px; }
+a { display: block; color: var(--text-1); font-size: 14px; border-left: 1px solid var(--line); padding: 8px 12px; line-height: 1.6; }
+a:hover, summary:hover { color: white; }
+a[aria-current] { color: var(--neon-yellow); border-color: currentColor; background: #ffe0300b; }
+@media(min-width: 960px) {
+  button { display: none; }
+  .shelf { position: sticky; top: calc(var(--vp-nav-height) + 1px); height: calc(100dvh - var(--vp-nav-height)); border: none; border-right: 1px solid var(--line); }
+  nav { display: block; padding: 36px 20px 60px 26px; max-height: 100%; }
 }
 </style>
