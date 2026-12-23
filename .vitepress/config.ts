@@ -2,7 +2,7 @@ import { getRssFeed } from "./theme/rss";
 import { defineConfigWithTheme, PageData } from "vitepress";
 import { ThemeConfig } from "../src/types";
 import customElements from "./mathjax.config";
-import mathjax3 from "markdown-it-mathjax3";
+import { createMathjaxInstance, mathjax } from "@mdit/plugin-mathjax";
 import { fileURLToPath } from "node:url";
 import vueJsx from "@vitejs/plugin-vue-jsx";
 import AutoImport from "unplugin-auto-import/vite";
@@ -10,6 +10,10 @@ import AutoImport from "unplugin-auto-import/vite";
 // 站点地址。RSS、sitemap 都用它，写错了会把错误域名发布出去。
 const SITE_URL = "https://643336.xyz";
 const GITHUB_REPO = "https://github.com/CodePlayerXXm/MyBlog";
+
+// 构建时生成 SVG 和辅助阅读用的 MathML，所有公式共用一份样式。
+const formulas = createMathjaxInstance({ output: "svg", svg: { fontCache: "local" } });
+if (!formulas) throw new Error("MathJax 初始化失败");
 
 if (!SITE_URL.startsWith("https://") || SITE_URL.includes("example.com")) {
   console.warn(
@@ -55,6 +59,7 @@ export default defineConfigWithTheme<ThemeConfig>({
   description: "Ethan's Note.",
   lang: "zh-CN",
   head: [
+    ["style", { id: "mathjax-svg" }, formulas.outputStyle()],
     ["link", { rel: "icon", type: "image/svg+xml", href: "/mark.svg" }],
     ["link", { rel: "alternate", type: "application/rss+xml", href: "/rss.xml", title: "Ethan's Note" }],
   ],
@@ -145,13 +150,7 @@ export default defineConfigWithTheme<ThemeConfig>({
   }),
   markdown: {
     config: (md) => {
-      // 同一公式的重复字形只保存一份 SVG 路径，保留辅助阅读的 MathML。
-      md.use(mathjax3, { svg: { fontCache: "local" } });
-      // 插件内联样式后会把 viewBox 变成小写。Vue 动态创建 SVG 时区分大小写。
-      for (const rule of ["math_inline", "math_block"]) {
-        const render = md.renderer.rules[rule]!;
-        md.renderer.rules[rule] = (...args) => render(...args).replace(/ viewbox=/g, " viewBox=");
-      }
+      md.use(mathjax, formulas);
     },
   },
   vue: {
@@ -186,7 +185,7 @@ export default defineConfigWithTheme<ThemeConfig>({
         dirs: [
           fileURLToPath(new URL("../src/components", import.meta.url)),
           fileURLToPath(new URL("../src/utils", import.meta.url)),
-          fileURLToPath(new URL("../src/types", import.meta.url)),
+          fileURLToPath(new URL("../src/types/index.ts", import.meta.url)),
         ],
         vueTemplate: true,
         eslintrc: {

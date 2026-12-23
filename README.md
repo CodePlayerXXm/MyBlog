@@ -33,11 +33,13 @@ tags: [TypeScript, 泛型]
 
 ## 常用命令
 
+本地开发和部署使用 Node.js 22.19 以上版本，pnpm 版本以 `package.json` 为准。
+
 ```shell
-pnpm dev       # 本地写作（热更新）
+pnpm dev       # 本地写作（热更新，仅监听 127.0.0.1）
 pnpm build     # 构建，内部会先跑内容校验
 pnpm check     # 只跑内容校验：H1 缺失 / 图片不存在 / 目录名不合法
-pnpm test      # 测试文章路径和日期推导（Node.js 22.13+）
+pnpm test      # 测试文章路径和日期推导
 pnpm preview   # 预览构建产物
 ```
 

@@ -2,3 +2,11 @@ allowBuilds:
   esbuild: true
   vue-demi: true
   workerd: true
+
+overrides:
+  # VitePress 1.6.4 仍依赖 Vite 5，让开发服务器与项目使用同一份已修复的 Vite。
+  "vitepress@1.6.4>vite": "^6.4.6"
+  # 已由 @mdit/plugin-mathjax 渲染，避免旧的可选依赖再引入 juice。
+  "vitepress@1.6.4>markdown-it-mathjax3": "-"
+  # typography 0.5.20 固定了有漏洞的 6.0.10。
+  "@tailwindcss/typography@0.5.20>postcss-selector-parser": "^6.1.6"
