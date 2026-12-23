@@ -4,7 +4,7 @@ tags: [Python]
 summary: "写在 if False 里的赋值为什么还能让函数报错？用 6 个例子对照 JavaScript，理解 Python 的作用域、LEGB 查找顺序和 global 的作用。"
 ---
 
-# 第 1 天 · Python 运行机制与作用域
+# Python 运行机制与作用域
 
 一个函数原本能读到模块里的 `mode`。后来在函数里加了一个 `if False` 分支，只在分支里写了一句 `mode = "调试"`。这行代码永远不会执行，原来的 `print(mode)` 却开始报 `UnboundLocalError`。
 
