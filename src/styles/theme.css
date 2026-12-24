@@ -135,6 +135,12 @@ body { min-width: 0; background: var(--bg-0); color: var(--text-0); overflow-wra
   padding-left: 0.85rem;
 }
 
+/* 与二级标题的首行对齐，窄屏下让 # 留在正文左侧的页边距内。 */
+.vp-doc h2 .header-anchor {
+  top: 0;
+  font-size: min(1em, var(--gutter));
+}
+
 .vp-doc h2::before {
   content: "";
   position: absolute;
@@ -150,14 +156,14 @@ body { min-width: 0; background: var(--bg-0); color: var(--text-0); overflow-wra
   color: #f2f5ff;
 }
 
-.vp-doc a {
+.vp-doc a:where(:not(.header-anchor)) {
   color: var(--neon-yellow);
   text-decoration: none;
   border-bottom: 1px solid rgba(252, 227, 0, 0.35);
   transition: color 0.16s, border-color 0.16s;
 }
 
-.vp-doc a:hover {
+.vp-doc a:where(:not(.header-anchor)):hover {
   color: var(--neon-magenta);
   border-bottom-color: currentColor;
 }
